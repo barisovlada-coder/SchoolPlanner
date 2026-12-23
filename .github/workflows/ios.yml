@@ -14,10 +14,10 @@ jobs:
       - name: Install xcodegen
         run: brew install xcodegen
 
-      - name: Generate Xcode project
+      - name: Generate project
         run: xcodegen generate
 
-      - name: Build archive (unsigned)
+      - name: Build unsigned IPA
         run: |
           xcodebuild -project SchoolPlanner.xcodeproj \
             -scheme SchoolPlanner \
@@ -26,9 +26,6 @@ jobs:
             -archivePath $PWD/build/SchoolPlanner.xcarchive \
             archive \
             CODE_SIGNING_ALLOWED=NO
-
-      - name: Package unsigned IPA
-        run: |
           mkdir -p Payload
           cp -R build/SchoolPlanner.xcarchive/Products/Applications/SchoolPlanner.app Payload/
           zip -r SchoolPlanner-unsigned.ipa Payload
