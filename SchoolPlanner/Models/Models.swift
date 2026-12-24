@@ -1,4 +1,4 @@
-﻿import Foundation
+import Foundation
 
 struct Bell: Identifiable, Codable, Hashable {
     let n: Int
