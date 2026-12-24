@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DiaryView: View {
-    @StateObject var service = DiaryService()
+    @EnvironmentObject var service: DiaryService
     @EnvironmentObject var theme: ThemeManager
     let url = URL(string: "https://cop.admhmao.ru/journal-app")!
 
