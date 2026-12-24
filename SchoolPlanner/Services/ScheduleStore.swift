@@ -1,4 +1,4 @@
-﻿import Foundation
+import Foundation
 import Combine
 
 final class ScheduleStore: ObservableObject {
