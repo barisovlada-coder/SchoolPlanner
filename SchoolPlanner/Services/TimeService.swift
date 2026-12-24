@@ -1,4 +1,4 @@
-﻿import Foundation
+import Foundation
 
 struct NowInfo {
     let currentLesson: Lesson?
