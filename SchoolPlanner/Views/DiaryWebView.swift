@@ -59,20 +59,30 @@ struct DiaryWebView: UIViewRepresentable {
           const n = numMatch ? parseInt(numMatch[1]) : 0;
           const subjectEl = le.querySelector('a, .dnevnik-lesson__subject, .subject, b, strong');
           const subject = subjectEl ? subjectEl.innerText.trim() : '';
+
           const gradeEl = le.querySelector('.dnevnik-mark, .mark, [class*="mark"]');
           let grade = null;
           if (gradeEl) {
             const gm = gradeEl.innerText.match(/\\b([2-5])\\b/);
             if (gm) grade = parseInt(gm[1]);
-          } else {
-            const gm = text.match(/\\b([2-5])\\b/);
-            if (gm) grade = parseInt(gm[1]);
           }
+
           const topicMatch = text.match(/Тема урока:\\s*([^\\n]+)/);
           const topic = topicMatch ? topicMatch[1].trim() : '';
+
           let hw = '';
-          const hwMatch = text.match(/(?:Общее задание:|Индивидуальное домашнее задание:)\\s*([\\s\\S]*?)(?=Тема урока:|$)/);
-          if (hwMatch) hw = hwMatch[1].replace(/\\s+/g, ' ').trim();
+          let lines = text.split('\\n').map(s => s.trim()).filter(Boolean);
+          const topicIdx = lines.findIndex(l => l.startsWith('Тема урока:'));
+          let endIdx = topicIdx >= 0 ? topicIdx : lines.length;
+          let startIdx = 0;
+          for (let i = 0; i < endIdx; i++) {
+            if (lines[i].includes(subject) || lines[i].match(/\\d{2}:\\d{2}/)) startIdx = i + 1;
+          }
+          let hwLines = lines.slice(startIdx, endIdx)
+            .filter(l => !l.includes('Онлайн-урок'))
+            .map(l => l.replace(/^Общее задание:\\s*/, '').replace(/^Индивидуальное домашнее задание:\\s*/, ''));
+          hw = hwLines.join(' ').replace(/\\s+/g, ' ').trim();
+
           out.push({ day: dayTitle, n, time, subject, homework: hw, topic, grade });
         });
       });
