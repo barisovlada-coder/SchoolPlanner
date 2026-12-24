@@ -1,4 +1,4 @@
-﻿import SwiftUI
+import SwiftUI
 import WebKit
 
 struct DiaryWebView: UIViewRepresentable {
@@ -54,7 +54,7 @@ struct DiaryWebView: UIViewRepresentable {
         lessonEls.forEach(le => {
           const text = le.innerText || '';
           const timeMatch = text.match(/(\\d{2}:\\d{2})\\s*[-–]\\s*(\\d{2}:\\d{2})/);
-          const time = timeMatch ? timeMatch[1] + '-' + timeMatch[2] : '';
+          const time = timeMatch ? timeMatch[1] + '–' + timeMatch[2] : '';
           const numMatch = text.match(/^\\s*(\\d+)\\s*\\./m);
           const n = numMatch ? parseInt(numMatch[1]) : 0;
           const subjectEl = le.querySelector('a, .dnevnik-lesson__subject, .subject, b, strong');
@@ -71,12 +71,8 @@ struct DiaryWebView: UIViewRepresentable {
           const topicMatch = text.match(/Тема урока:\\s*([^\\n]+)/);
           const topic = topicMatch ? topicMatch[1].trim() : '';
           let hw = '';
-          const lines = text.split('\\n').map(s => s.trim()).filter(Boolean);
-          const subjIdx = lines.findIndex(l => l.includes(subject) && subject);
-          const topicIdx = lines.findIndex(l => l.startsWith('Тема урока:'));
-          if (subjIdx >= 0 && topicIdx > subjIdx + 1) {
-            hw = lines.slice(subjIdx + 1, topicIdx).join(' ').trim();
-          }
+          const hwMatch = text.match(/(?:Общее задание:|Индивидуальное домашнее задание:)\\s*([\\s\\S]*?)(?=Тема урока:|$)/);
+          if (hwMatch) hw = hwMatch[1].replace(/\\s+/g, ' ').trim();
           out.push({ day: dayTitle, n, time, subject, homework: hw, topic, grade });
         });
       });
