@@ -1,9 +1,10 @@
-﻿import SwiftUI
+import SwiftUI
 
 @main
 struct SchoolPlannerApp: App {
     @StateObject var store = ScheduleStore()
     @StateObject var theme = ThemeManager()
+    @StateObject var diary = DiaryService()
 
     var body: some Scene {
         WindowGroup {
@@ -14,6 +15,7 @@ struct SchoolPlannerApp: App {
             }
             .environmentObject(store)
             .environmentObject(theme)
+            .environmentObject(diary)
             .preferredColorScheme(theme.theme.colorScheme)
         }
     }
