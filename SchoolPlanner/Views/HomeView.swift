@@ -3,7 +3,7 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject var store: ScheduleStore
     @EnvironmentObject var theme: ThemeManager
-    @StateObject var diary = DiaryService()
+    @EnvironmentObject var diary: DiaryService
 
     var body: some View {
         let wd = TimeService.weekday()
@@ -15,9 +15,8 @@ struct HomeView: View {
                 VStack(spacing: 18) {
                     header(info: info, p: p)
                     statusCard(info: info, p: p)
-                    if !diary.homework.isEmpty {
-                        diaryBlock(p: p)
-                    }
+                    gradesToday(p: p)
+                    diaryBlock(p: p)
                     todayList(lessons: lessons, p: p)
                 }
                 .padding()
@@ -86,25 +85,67 @@ struct HomeView: View {
         .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
     }
 
-    func diaryBlock(p: Palette) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Image(systemName: "book.fill").foregroundStyle(p.primary)
-                Text("Домашнее задание").font(.headline).foregroundStyle(p.textPrimary)
-            }
-            ForEach(diary.homework.prefix(3)) { h in
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(h.subject).font(.subheadline).bold().foregroundStyle(p.textPrimary)
-                    Text(h.text).font(.caption).foregroundStyle(p.textSecondary)
+    func gradesToday(p: Palette) -> some View {
+        let todayName = weekdayName().capitalized
+        let items = diary.lessons.filter { $0.day.contains(todayName) && $0.grade != nil }
+        return Group {
+            if !items.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Image(systemName: "star.fill").foregroundStyle(p.primary)
+                        Text("Оценки за сегодня").font(.headline).foregroundStyle(p.textPrimary)
+                    }
+                    ForEach(items) { l in
+                        HStack {
+                            Text(l.subject).foregroundStyle(p.textPrimary)
+                            Spacer()
+                            if let g = l.grade {
+                                Text("\(g)")
+                                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 28, height: 28)
+                                    .background(gradeColor(g), in: RoundedRectangle(cornerRadius: 8))
+                            }
+                        }
+                        .padding(10)
+                        .background(p.background.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+                    }
                 }
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(p.background.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+                .padding()
+                .background(p.card, in: RoundedRectangle(cornerRadius: 20))
+                .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
             }
         }
-        .padding()
-        .background(p.card, in: RoundedRectangle(cornerRadius: 20))
-        .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+    }
+
+    func diaryBlock(p: Palette) -> some View {
+        let todayName = weekdayName().capitalized
+        let todayHW = diary.lessons.filter { $0.day.contains(todayName) && !$0.homework.isEmpty }
+        let source: [Homework] = todayHW.isEmpty
+            ? diary.homework
+            : todayHW.map { Homework(id: UUID(), subject: $0.subject, text: $0.homework, due: .now, done: false) }
+        return Group {
+            if !source.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Image(systemName: "book.fill").foregroundStyle(p.primary)
+                        Text("Домашнее задание").font(.headline).foregroundStyle(p.textPrimary)
+                    }
+                    ForEach(source.prefix(3)) { h in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(h.subject).font(.subheadline).bold().foregroundStyle(p.textPrimary)
+                            Text(h.text).font(.caption).foregroundStyle(p.textSecondary)
+                        }
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(p.background.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+                    }
+                }
+                .padding()
+                .background(p.card, in: RoundedRectangle(cornerRadius: 20))
+                .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+            }
+        }
     }
 
     func todayList(lessons: [Lesson], p: Palette) -> some View {
@@ -122,6 +163,15 @@ struct HomeView: View {
                 .padding()
                 .background(p.card, in: RoundedRectangle(cornerRadius: 16))
             }
+        }
+    }
+
+    func gradeColor(_ g: Int) -> Color {
+        switch g {
+        case 5: return .green
+        case 4: return .blue
+        case 3: return .orange
+        default: return .red
         }
     }
 
