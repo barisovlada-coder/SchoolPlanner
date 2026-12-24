@@ -1,20 +1,6 @@
-workflows:
-  ios-build:
-    name: SchoolPlanner iOS
-    instance_type: mac_mini_m2
-    max_build_duration: 60
-    environment:
-      xcode: latest
-      vars:
-        XCODE_PROJECT: "SchoolPlanner.xcodeproj"
-        XCODE_SCHEME: "SchoolPlanner"
-    scripts:
-      - name: Install xcodegen
-        script: |
-          brew install xcodegen
-          xcodegen generate
       - name: Build unsigned IPA
         script: |
+          set -e
           xcodebuild -project "$XCODE_PROJECT" \
             -scheme "$XCODE_SCHEME" \
             -configuration Release \
@@ -22,9 +8,10 @@ workflows:
             -archivePath "$CM_BUILD_DIR/build/SchoolPlanner.xcarchive" \
             archive \
             CODE_SIGNING_ALLOWED=NO
+          APP=$(find "$CM_BUILD_DIR/build/SchoolPlanner.xcarchive" -name "*.app" -type d | head -n 1)
+          test -n "$APP"
           mkdir -p "$CM_BUILD_DIR/Payload"
-          cp -R "$CM_BUILD_DIR/build/SchoolPlanner.xcarchive/Products/Applications/SchoolPlanner.app" "$CM_BUILD_DIR/Payload/"
+          cp -R "$APP" "$CM_BUILD_DIR/Payload/"
           cd "$CM_BUILD_DIR"
           zip -r SchoolPlanner-unsigned.ipa Payload
-    artifacts:
-      - SchoolPlanner-unsigned.ipa
+          ls -la SchoolPlanner-unsigned.ipa
