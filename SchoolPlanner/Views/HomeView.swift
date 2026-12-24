@@ -12,12 +12,9 @@ struct HomeView: View {
             let info = TimeService.info(lessons: lessons, bells: store.bells, now: ctx.date)
             let p = theme.palette
             ScrollView {
-                VStack(spacing: 20) {
+                VStack(spacing: 18) {
                     header(info: info, p: p)
-                    ring(info: info, p: p)
-                    if let l = info.nextLesson, let b = info.nextBell {
-                        nextCard(lesson: l, bell: b, p: p)
-                    }
+                    statusCard(info: info, p: p)
                     if !diary.homework.isEmpty {
                         diaryBlock(p: p)
                     }
@@ -32,44 +29,61 @@ struct HomeView: View {
     func header(info: NowInfo, p: Palette) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(weekdayName()).font(.largeTitle.bold()).foregroundStyle(p.textPrimary)
-            Text(info.isLessonNow ? "Сейчас идёт урок" : "Сейчас переменка")
+            Text(info.isLessonNow ? "Идёт урок" : "Перемена")
                 .foregroundStyle(p.textSecondary)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    func ring(info: NowInfo, p: Palette) -> some View {
+    func statusCard(info: NowInfo, p: Palette) -> some View {
+        let lesson = info.isLessonNow ? info.currentLesson : info.nextLesson
+        let bell = info.isLessonNow ? info.currentBell : info.nextBell
         let total: TimeInterval = info.isLessonNow ? 2400 : 900
-        let progress = info.remaining.map { 1 - max(0, min(1, $0 / total)) } ?? 0
-        return ZStack {
-            Circle().stroke(p.primary.opacity(0.15), lineWidth: 14)
-            Circle().trim(from: 0, to: progress)
-                .stroke(AngularGradient(colors: [p.primary, p.secondary], center: .center),
-                        style: StrokeStyle(lineWidth: 14, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(.easeInOut(duration: 0.3), value: progress)
-            VStack(spacing: 4) {
-                Text(info.remaining.map { TimeService.format($0) } ?? "—")
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
-                    .foregroundStyle(p.textPrimary)
-                Text(info.isLessonNow ? "до конца урока" : "до звонка")
-                    .font(.caption).foregroundStyle(p.textSecondary)
-            }
-        }.frame(width: 220, height: 220)
-    }
+        let progress = info.remaining.map { max(0, min(1, 1 - $0 / total)) } ?? 0
 
-    func nextCard(lesson: Lesson, bell: Bell, p: Palette) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Следующий урок").font(.caption).foregroundStyle(p.textSecondary)
-            Text(lesson.subject).font(.title2.bold()).foregroundStyle(p.textPrimary)
+        return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label(lesson.room.isEmpty ? "—" : lesson.room, systemImage: "door.left.hand.open")
+                Text(info.isLessonNow ? "Сейчас идёт" : "Следующий урок")
+                    .font(.caption).foregroundStyle(p.textSecondary)
                 Spacer()
-                Label("\(bell.start)–\(bell.end)", systemImage: "clock")
-            }.foregroundStyle(p.textSecondary)
+                if let rem = info.remaining {
+                    Text(TimeService.format(rem))
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .foregroundStyle(p.primary)
+                }
+            }
+            if let l = lesson, let b = bell {
+                Text(l.subject)
+                    .font(.title2.bold())
+                    .foregroundStyle(p.textPrimary)
+                HStack(spacing: 16) {
+                    Label(l.room.isEmpty ? "—" : "каб. \(l.room)", systemImage: "door.left.hand.open")
+                    Label("\(b.start)–\(b.end)", systemImage: "clock")
+                }
+                .font(.subheadline)
+                .foregroundStyle(p.textSecondary)
+            } else {
+                Text("Уроков больше нет")
+                    .font(.title3.bold())
+                    .foregroundStyle(p.textPrimary)
+            }
+            if lesson != nil {
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(p.primary.opacity(0.15))
+                        Capsule().fill(
+                            LinearGradient(colors: [p.primary, p.secondary],
+                                           startPoint: .leading, endPoint: .trailing)
+                        )
+                        .frame(width: geo.size.width * progress)
+                    }
+                }
+                .frame(height: 8)
+                .animation(.easeInOut(duration: 0.3), value: progress)
+            }
         }
         .padding()
         .background(p.card, in: RoundedRectangle(cornerRadius: 20))
-        .shadow(color: .black.opacity(0.06), radius: 10, y: 4)
+        .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
     }
 
     func diaryBlock(p: Palette) -> some View {
@@ -90,7 +104,7 @@ struct HomeView: View {
         }
         .padding()
         .background(p.card, in: RoundedRectangle(cornerRadius: 20))
-        .shadow(color: .black.opacity(0.05), radius: 8, y: 3)
+        .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
     }
 
     func todayList(lessons: [Lesson], p: Palette) -> some View {
